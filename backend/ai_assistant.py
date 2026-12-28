@@ -343,6 +343,14 @@ def ask_smart_assistant(
         subject_id=effective_subject_id,
         top_k=6,
     )
+    if not citations and subject_id is None and effective_grade_id is not None:
+        # Cross-subject query fallback within the SAME grade (strict grade isolation preserved)
+        citations = retrieve_curriculum_context(
+            query=expanded_q,
+            grade_id=effective_grade_id,
+            subject_id=None,
+            top_k=6,
+        )
     related_lectures = _find_related_lectures(expanded_q, effective_grade_id, effective_subject_id)
 
     settings = get_ai_settings_dict(include_decrypted_keys=True)

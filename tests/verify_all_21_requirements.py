@@ -264,6 +264,26 @@ def run_all() -> int:
     )
     record(21, "Grade download (.xlsx RTL + .csv BOM + printable PDF)", ok21, f"xlsx_rows={ws.max_row}, rtl={ws.sheet_view.rightToLeft}, csv_bytes={len(r21_csv.content)}")
 
+    # 22. Primary Literacy & Grades 1-9 Iraqi curricula + Light Non-Blue Theme + Signed Android APK download
+    p1_g = next((g for g in tree["grades"] if g["name"] == "الأول الابتدائي"), None)
+    m3_g = next((g for g in tree["grades"] if g["name"] == "الثالث المتوسط"), None)
+    r22_p1_sub = c.get(f"/api/curriculum/subjects?grade_id={p1_g['id']}").json()["subjects"] if p1_g else []
+    r22_m3_sub = c.get(f"/api/curriculum/subjects?grade_id={m3_g['id']}").json()["subjects"] if m3_g else []
+    r22_ai_p1 = c.post("/api/ai/ask", headers=st_headers, json={"question": "شنو حروف المد ومقاطع دادا؟", "grade_id": p1_g["id"]}).json() if p1_g else {}
+    r22_ai_m3 = c.post("/api/ai/ask", headers=st_headers, json={"question": "شنو أوزان المشتقات وقانون أوم؟", "grade_id": m3_g["id"]}).json() if m3_g else {}
+    css_ds = c.get("/css/design-system.css").text.lower()
+    r22_apk = c.get("/downloads/amer-smart-edu-platform.apk")
+    lit_js = c.get("/js/views-primary-literacy.js").text
+    ok22 = (
+        len(r22_p1_sub) >= 5 and len(r22_m3_sub) >= 8
+        and r22_ai_p1.get("is_grounded") is True
+        and r22_ai_m3.get("is_grounded") is True
+        and "#faf7f2" in css_ds and "#071120" not in css_ds
+        and r22_apk.status_code == 200 and r22_apk.content[:4] == b"PK\x03\x04"
+        and "literacy-canvas" in lit_js
+    )
+    record(22, "Primary Literacy + Grades 1-9 RAG + Light Theme + APK", ok22, f"p1_sub={len(r22_p1_sub)}, m3_sub={len(r22_m3_sub)}, apk_bytes={len(r22_apk.content)}")
+
     passed = sum(1 for _, _, ok, _ in RESULTS if ok)
     print(f"\n========================================\nSUMMARY: {passed}/{len(RESULTS)} TESTS PASSED\n========================================")
     return 0 if passed == len(RESULTS) else 1
