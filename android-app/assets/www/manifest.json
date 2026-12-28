@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "منصة الأستاذ عامر السكيني التعليمية الذكية",
+  "short_name": "منصة عامر السكيني",
+  "description": "العلم يصنع المستقبل — منصة تعليمية عراقية شاملة من تعليم الحروف والقراءة والكتابة للمرحلة الابتدائية حتى الثالث المتوسط والإعدادية، قابلة للتثبيت والمشاركة مع الطلاب.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#FAF7F2",
+  "theme_color": "#F5F0E6",
+  "categories": ["education", "books", "productivity"],
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./assets/logo.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

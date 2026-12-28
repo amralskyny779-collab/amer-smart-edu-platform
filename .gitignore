@@ -1,0 +1,12 @@
+data/.master.key
+data/.token.secret
+data/platform.db*
+storage/videos/al_fail_full_720p.mp4
+storage/backups/*.zip
+storage/homework/*
+storage/recordings/*
+android-app/*.keystore
+android-app/build/
+__pycache__/
+*.pyc
+.DS_Store
