@@ -1,7 +1,7 @@
 /* Shared API client with automatic dual-mode routing (Live FastAPI Server OR Standalone Serverless/PWA/APK Engine) */
 window.AMER_PUBLIC_URL = 'https://amralskyny779-collab.github.io/amer-smart-edu-platform/';
 window.AMER_APK_URL = './downloads/amer-smart-edu-platform.apk';
-window.AMER_RELEASE_APK_URL = 'https://github.com/amralskyny779-collab/amer-smart-edu-platform/releases/latest/download/amer-smart-edu-platform.apk';
+window.AMER_RELEASE_APK_URL = 'https://amralskyny779-collab.github.io/amer-smart-edu-platform/downloads/amer-smart-edu-platform.apk';
 
 window.AppState = {
   user: null,
