@@ -115,9 +115,13 @@ window.InstallShare = (function () {
     );
 
     const box = document.getElementById('share-modal-qr-box');
-    if (box && window.QRCode) {
-      box.innerHTML = '';
-      new window.QRCode(box, { text: shareUrl, width: 170, height: 170, colorDark: '#1f1c18', colorLight: '#ffffff' });
+    if (box && typeof window.qrcode === 'function') {
+      const qr = window.qrcode(0, 'M');
+      qr.addData(shareUrl);
+      qr.make();
+      box.innerHTML = qr.createImgTag(5, 6);
+      const qImg = box.querySelector('img');
+      if (qImg) { qImg.style.width = '180px'; qImg.style.height = '180px'; qImg.style.display = 'block'; qImg.alt = 'باركود الدخول للمنصة'; }
     }
   }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'amer-smart-edu-shell-v2';
+const CACHE_NAME = 'amer-smart-edu-shell-v3';
 const APP_SHELL = [
   './',
   './index.html',

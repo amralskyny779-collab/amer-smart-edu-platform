@@ -79,16 +79,11 @@ window.StandaloneEngine = (function () {
   }
 
   function makeQrDataUrl(payload) {
-    if (window.QRCode) {
-      const tmp = document.createElement('div');
-      tmp.style.display = 'none';
-      document.body.appendChild(tmp);
-      new window.QRCode(tmp, { text: payload, width: 220, height: 220, colorDark: '#1f1c18', colorLight: '#ffffff' });
-      const cv = tmp.querySelector('canvas');
-      const img = tmp.querySelector('img');
-      const url = cv ? cv.toDataURL('image/png') : (img ? img.src : '');
-      tmp.remove();
-      return url;
+    if (typeof window.qrcode === 'function') {
+      const qr = window.qrcode(0, 'M');
+      qr.addData(payload);
+      qr.make();
+      return qr.createDataURL(6, 6);
     }
     return './assets/icon-192.png';
   }
