@@ -1,4 +1,4 @@
-const CACHE_NAME = 'amer-smart-edu-shell-v3';
+const CACHE_NAME = 'amer-smart-edu-shell-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,8 +8,8 @@ const APP_SHELL = [
   './assets/icon-512.png',
   './assets/platform-crest.png',
   './vendor/qrcode.js',
-  './css/design-system.css',
-  './css/components.css',
+  './css/design-system.css?v=4',
+  './css/components.css?v=4',
   './data/seed-pack.js',
   './js/standalone-backend.js',
   './js/api.js',
@@ -48,15 +48,14 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.includes('/api/')) return;
   if (url.pathname.endsWith('.apk') || url.pathname.endsWith('.mp4')) return;
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((resp) => {
-        if (resp && resp.status === 200) {
-          const clone = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
-        }
-        return resp;
-      }).catch(() => caches.match('./index.html'));
-    })
+    fetch(req).then((resp) => {
+      if (resp && resp.status === 200) {
+        const clone = resp.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+      }
+      return resp;
+    }).catch(() =>
+      caches.match(req).then((cached) => cached || caches.match('./index.html'))
+    )
   );
 });
