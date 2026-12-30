@@ -294,6 +294,21 @@
             : ''}
         </div>
 
+        <div style="font-size:12.5px;font-weight:800;color:var(--text-muted);margin-bottom:8px;">خانات السنوات الوزارية (كل سنة بأسئلتها كاملة):</div>
+        <div class="flex flex-wrap gap-2 mb-3">
+          <button
+            class="btn btn-sm ${state.year === 'all' ? 'btn-emerald' : 'btn-outline'}"
+            onclick="MinisterialViews.setYear('all')"
+          >كل السنوات (${g.subjects.reduce((acc, s) => acc + s.questions.length, 0)})</button>
+          ${years.map((y) => {
+            const cnt = g.subjects.reduce((acc, s) => acc + s.questions.filter((q) => q.year === y).length, 0);
+            return `<button
+              class="btn btn-sm ${String(state.year) === String(y) ? 'btn-emerald' : 'btn-outline'}"
+              onclick="MinisterialViews.setYear('${y}')"
+            >سنة ${y} (${cnt})</button>`;
+          }).join('')}
+        </div>
+
         <div style="font-size:12.5px;font-weight:800;color:var(--text-muted);margin-bottom:8px;">خانات المواد (${g.title}):</div>
         <div class="grid-kpi" style="grid-template-columns:repeat(auto-fill, minmax(145px, 1fr));gap:8px;">
           <button
@@ -324,38 +339,53 @@
           <div style="font-weight:800;margin-bottom:4px;">لا توجد أسئلة مطابقة لبحثك</div>
           <div class="text-muted" style="font-size:13px;">جرّب كلمات أخرى أو اختر «جميع المواد» و«جميع السنوات».</div>
         </div>
-      ` : `
-        <div style="display:flex;flex-direction:column;gap:12px;">
-          ${items.map((it) => {
-            const isOpen = !!state.revealed[it.key];
-            return `
-              <div class="card" style="padding:16px;">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="badge badge-gold">${it.subjectIcon} ${escapeHtml(it.subjectName)}</span>
-                    <span class="badge badge-emerald">وزاري ${it.year}</span>
-                    <span class="badge">${escapeHtml(it.round)}</span>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <button class="btn btn-outline btn-sm" onclick="MinisterialViews.toggleAnswer('${it.key}')">
-                      ${isOpen ? 'إخفاء الجواب' : 'إظهار الجواب النموذجي'}
-                    </button>
-                  </div>
-                </div>
-                <div style="font-size:15px;font-weight:700;line-height:1.7;color:var(--text-primary);">
-                  ${escapeHtml(it.q)}
-                </div>
-                ${isOpen ? `
-                  <div style="margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(21,128,61,0.08);border-right:4px solid var(--emerald-500);font-size:14px;line-height:1.75;color:var(--text-primary);">
-                    <div style="font-weight:800;color:var(--emerald-500);margin-bottom:4px;">✓ الجواب النموذجي:</div>
-                    ${escapeHtml(it.a)}
-                  </div>
-                ` : ''}
+      ` : (() => {
+        const byYear = {};
+        items.forEach((it) => {
+          const y = String(it.year);
+          if (!byYear[y]) byYear[y] = [];
+          byYear[y].push(it);
+        });
+        const sortedYears = Object.keys(byYear).sort((a, b) => Number(b) - Number(a));
+        return `<div style="display:flex;flex-direction:column;gap:18px;">
+          ${sortedYears.map((yr) => `
+            <section style="display:flex;flex-direction:column;gap:10px;">
+              <div class="card" style="padding:10px 16px;margin:0;border-right:5px solid var(--gold-500);background:linear-gradient(90deg,var(--bg-card),rgba(201,154,46,0.1));display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                <div style="font-size:16px;font-weight:900;color:var(--text-primary);">📅 الأسئلة الوزارية — سنة ${yr}</div>
+                <span class="badge badge-gold">${byYear[yr].length} سؤال وزاري</span>
               </div>
-            `;
-          }).join('')}
-        </div>
-      `}
+              ${byYear[yr].map((it) => {
+                const isOpen = !!state.revealed[it.key];
+                return `
+                  <div class="card" style="padding:16px;margin:0;">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="badge badge-gold">${it.subjectIcon} ${escapeHtml(it.subjectName)}</span>
+                        <span class="badge badge-emerald">وزاري ${it.year}</span>
+                        <span class="badge">${escapeHtml(it.round)}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <button class="btn btn-outline btn-sm" onclick="MinisterialViews.toggleAnswer('${it.key}')">
+                          ${isOpen ? 'إخفاء الجواب' : 'إظهار الجواب النموذجي'}
+                        </button>
+                      </div>
+                    </div>
+                    <div style="font-size:15px;font-weight:700;line-height:1.7;color:var(--text-primary);">
+                      ${escapeHtml(it.q)}
+                    </div>
+                    ${isOpen ? `
+                      <div style="margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(21,128,61,0.08);border-right:4px solid var(--emerald-500);font-size:14px;line-height:1.75;color:var(--text-primary);">
+                        <div style="font-weight:800;color:var(--emerald-500);margin-bottom:4px;">✓ الجواب النموذجي:</div>
+                        ${escapeHtml(it.a)}
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </section>
+          `).join('')}
+        </div>`;
+      })()}
     `;
   }
 
