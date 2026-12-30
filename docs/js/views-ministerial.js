@@ -352,7 +352,11 @@
             <section style="display:flex;flex-direction:column;gap:10px;">
               <div class="card" style="padding:10px 16px;margin:0;border-right:5px solid var(--gold-500);background:linear-gradient(90deg,var(--bg-card),rgba(201,154,46,0.1));display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
                 <div style="font-size:16px;font-weight:900;color:var(--text-primary);">📅 الأسئلة الوزارية — سنة ${yr}</div>
-                <span class="badge badge-gold">${byYear[yr].length} سؤال وزاري</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="badge badge-gold">${byYear[yr].length} سؤال وزاري</span>
+                  ${state.subject !== 'all' ? `<button class="btn btn-outline btn-sm" onclick="MinisterialViews.setYear('all')">كل سنوات المادة</button>` : ''}
+                  <a class="btn btn-emerald btn-sm" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=${encodeURIComponent(`اسئلة وزارية ${g.title} ${state.subject !== 'all' ? ((g.subjects.find((s)=>s.id===state.subject)||{}).name||'') : 'جميع المواد'} ${yr} pdf العراق`)}">📥 بحث عن نسخة PDF</a>
+                </div>
               </div>
               ${byYear[yr].map((it) => {
                 const isOpen = !!state.revealed[it.key];
