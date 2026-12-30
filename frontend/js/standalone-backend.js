@@ -456,23 +456,67 @@ ${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).joi
       const mins = searchMinisterialBank(q, 12);
       return { ok: true, query: q, expanded_query: qn, total_results: rags.length + vids.length + mins.length, videos: vids, curriculum_passages: rags, exams_and_ministerial: mins };
     }
+    const trySolveMath = (raw) => {
+      const cleaned = raw.replace(/[×xX]/g, '*').replace(/÷/g, '/').replace(/[^\d+\-*/().^\s]/g, '').trim();
+      if (!cleaned || !/[\d]/.test(cleaned) || !/[+\-*/^]/.test(cleaned)) return null;
+      if (!/^[\d+\-*/().^\s]+$/.test(cleaned)) return null;
+      try {
+        const expr = cleaned.replace(/\^/g, '**');
+        const val = Function(`"use strict"; return (${expr});`)();
+        if (typeof val === 'number' && Number.isFinite(val)) {
+          return { expr: cleaned, value: Math.round(val * 1e6) / 1e6 };
+        }
+      } catch {}
+      return null;
+    };
+    const wikiAnswerAr = async (rawQ) => {
+      const qClean = rawQ.replace(/(ما هو|ما هي|اشرح|عرف|عرّف|كيف|متى|من هو|لماذا|علل|اذكر|\?|؟)/g, ' ').replace(/\s+/g, ' ').trim();
+      if (qClean.length < 2) return null;
+      try {
+        const sUrl = `https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(qClean)}&srlimit=2&format=json&origin=*`;
+        const sr = await fetch(sUrl).then((r) => r.ok ? r.json() : null).catch(() => null);
+        const top = sr && sr.query && sr.query.search && sr.query.search[0];
+        if (!top) return null;
+        const eUrl = `https://ar.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(top.title)}`;
+        const sum = await fetch(eUrl).then((r) => r.ok ? r.json() : null).catch(() => null);
+        if (sum && sum.extract) {
+          return { title: sum.title || top.title, extract: sum.extract, url: (sum.content_urls && sum.content_urls.desktop && sum.content_urls.desktop.page) || '' };
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    };
     if (path === '/api/ai/ask' && method === 'POST') {
       const q = String(body.question || '');
       const gid = Number(body.grade_id || (actor && actor.grade_id) || 10);
       const gName = (d.grades.find((g) => g.id === gid) || {}).name || 'الصف الدراسي';
       const cits = ragRetrieve(q, gid, body.subject_id ? Number(body.subject_id) : null, 5);
       const mins = searchMinisterialBank(q, 4);
-      const grounded = cits.length > 0 || mins.length > 0;
+      const mathHit = trySolveMath(q);
+      let wikiHit = null;
+      if (cits.length === 0 && mins.length === 0 && !mathHit) {
+        wikiHit = await wikiAnswerAr(q);
+      }
+      const grounded = cits.length > 0 || mins.length > 0 || !!mathHit || !!wikiHit;
       const parts = [];
+      if (mathHit) {
+        parts.push(`🧮 **حل المسألة الرياضية مباشرة:**\n- العملية: \`${mathHit.expr}\`\n- **الناتج:** **${mathHit.value}**`);
+      }
       if (cits.length > 0) {
         parts.push(`✅ **إجابة مستندة إلى مصادر المنصة المعتمدة — الصف: ${gName}**\n\n` + cits.slice(0, 3).map((c, i) => `${i + 1}. **${c.heading}** (${c.source_title}${c.page_number ? ' — ص ' + c.page_number : ''}):\n   ${c.snippet}`).join('\n\n'));
       }
       if (mins.length > 0) {
         parts.push(`📚 **من بنك الأسئلة الوزارية والأجوبة النموذجية (جميع المواد):**\n\n` + mins.slice(0, 3).map((m, i) => `${i + 1}. **${m.title}**\n   - **السؤال:** ${m.question}\n   - **الجواب النموذجي:** ${m.answer}`).join('\n\n'));
       }
+      if (wikiHit) {
+        parts.push(`🌐 **إجابة معرفية فورية (موسوعة ويكيبيديا العربية):**\n**${wikiHit.title}**\n${wikiHit.extract}`);
+      }
       const ans = grounded
         ? parts.join('\n\n')
-        : `ℹ️ لم يُعثر على مقطع مطابق مباشرة في مكتبة **${gName}**، لذا نقدّم لك إرشاداً عاماً: جرّب كتابة كلمة مفتاحية من المادة (مثل: قانون أوم، الاستفهام، التكامل، الميزان الصرفي، هيس، فاراداي، الكلية، الميثان).`;
+        : `ℹ️ لم يُعثر على مقطع مطابق مباشرة في مكتبة **${gName}** أو الإنترنت. جرّب كتابة كلمة مفتاحية أوضح (مثل: قانون أوم، الاستفهام، التكامل، الميزان الصرفي، هيس، فاراداي، الكلية، الميثان، أو مسألة رياضية مثل 12*5+8).`;
+      const allCits = cits.concat(mins);
+      if (wikiHit) allCits.push({ heading: wikiHit.title, source_title: 'ويكيبيديا العربية', snippet: wikiHit.extract });
       const convId = body.conversation_id || Date.now();
       let conv = d.ai_conversations.find((c) => c.id === convId);
       if (!conv) {
@@ -481,9 +525,9 @@ ${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).joi
       }
       const msgId = Date.now() + 1;
       d.ai_messages.push({ id: Date.now(), conversation_id: convId, user_id: actor ? actor.id : 0, role: 'user', content: q, citations: [] });
-      d.ai_messages.push({ id: msgId, conversation_id: convId, user_id: actor ? actor.id : 0, role: 'assistant', content: ans, citations: cits.concat(mins), is_grounded: grounded ? 1 : 0, is_favorite: 0 });
+      d.ai_messages.push({ id: msgId, conversation_id: convId, user_id: actor ? actor.id : 0, role: 'assistant', content: ans, citations: allCits, is_grounded: grounded ? 1 : 0, is_favorite: 0 });
       saveDb();
-      return { ok: true, conversation_id: convId, message_id: msgId, grade_name: gName, answer: ans, citations: cits.concat(mins), is_grounded: grounded };
+      return { ok: true, conversation_id: convId, message_id: msgId, grade_name: gName, answer: ans, citations: allCits, is_grounded: grounded };
     }
     if (path === '/api/ai/conversations') return { ok: true, conversations: d.ai_conversations.filter((c) => !actor || c.user_id === actor.id) };
     const mConv = path.match(/^\/api\/ai\/conversations\/(\d+)$/);
