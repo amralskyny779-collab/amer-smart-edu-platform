@@ -175,10 +175,10 @@ window.renderApp = function () {
 
     <nav class="mobile-nav">
       <button data-view="dashboard" onclick="navigateTo('dashboard')"><span>⌂</span><span>الرئيسية</span></button>
-      <button data-view="literacy" onclick="navigateTo('literacy')"><span>أ</span><span>الحروف</span></button>
-      <button data-view="lectures" onclick="navigateTo('lectures')"><span>▶</span><span>المناهج</span></button>
+      <button data-view="study-hub" onclick="navigateTo('study-hub')"><span>📖</span><span>ادرس</span></button>
       <button data-view="ai" onclick="navigateTo('ai')"><span>✦</span><span>الذكي</span></button>
-      <button data-view="grades" onclick="navigateTo('grades')"><span>▥</span><span>الدرجات</span></button>
+      <button data-view="study-tools" onclick="navigateTo('study-tools')"><span>🧰</span><span>الأدوات</span></button>
+      <button data-view="ministerial" onclick="navigateTo('ministerial')"><span>📚</span><span>الوزاريات</span></button>
     </nav>
   </div>`;
 
