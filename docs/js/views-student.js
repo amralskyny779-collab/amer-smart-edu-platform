@@ -33,6 +33,23 @@ window.StudentViews = {
           </div>
         </div>
 
+        <!-- AI Search Bar -->
+        <div class="card" style="padding:8px 12px;border-radius:16px;margin:0;display:flex;align-items:center;gap:8px;border:1.5px solid #2563eb;">
+          <span style="font-size:18px;color:#2563eb;">✦</span>
+          <input
+            id="dash-ai-search-input"
+            type="search"
+            style="flex:1;min-width:0;border:none;background:transparent;outline:none;font-size:13.5px;color:var(--text-primary);padding:6px 2px;"
+            placeholder="ابحث بالذكاء الاصطناعي في المناهج والوزاريات..."
+            onkeydown="if(event.key==='Enter'){const v=this.value.trim();if(v){navigateTo('ai').then(()=>{if(typeof switchAiTab==='function')switchAiTab('search');const inp=document.getElementById('universal-search-input');if(inp){inp.value=v;if(typeof runUniversalSearch==='function')runUniversalSearch();}});}}"
+          />
+          <button
+            class="btn btn-sm"
+            style="background:#2563eb;color:#fff;border-radius:12px;padding:6px 12px;font-weight:800;white-space:nowrap;"
+            onclick="const v=(document.getElementById('dash-ai-search-input')?.value||'').trim();navigateTo('ai').then(()=>{if(typeof switchAiTab==='function')switchAiTab('search');if(v){const inp=document.getElementById('universal-search-input');if(inp){inp.value=v;if(typeof runUniversalSearch==='function')runUniversalSearch();}}});"
+          >بحث ذكي</button>
+        </div>
+
         <!-- Quick Pills -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <button class="card" style="padding:12px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:13.5px;cursor:pointer;border-radius:16px;margin:0;" onclick="InstallShare.openInstallAppModal()">
