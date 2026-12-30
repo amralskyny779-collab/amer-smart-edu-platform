@@ -146,6 +146,7 @@ window.renderApp = function () {
         <div class="nav-group-label">التثبيت والمشاركة</div>
         <button id="side-btn-install" class="side-link" onclick="InstallShare.openInstallAppModal()"><span class="ico">📲</span><span>تثبيت التطبيق (APK / PWA)</span></button>
         <button id="side-btn-share" class="side-link" onclick="InstallShare.openShareWithStudentsModal()"><span class="ico">🔗</span><span>مشاركة مع الطلاب</span></button>
+        <button id="side-btn-settings" class="side-link" data-view="settings" onclick="navigateTo('settings')"><span class="ico">⚙</span><span>الإعدادات والذكاء الاصطناعي</span></button>
       </nav>
       <div style="padding:12px 14px;border-top:1px solid var(--border);font-size:12.5px;">
         <div style="font-weight:800;color:var(--text-primary);">${escapeHtml(u.full_name)}</div>

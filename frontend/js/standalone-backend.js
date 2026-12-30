@@ -487,23 +487,70 @@ ${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).joi
         return null;
       }
     };
+    const callConnectedAiModel = async (question, gName, contextText) => {
+      const cfg = typeof window.getAiModelConfig === 'function' ? window.getAiModelConfig() : {};
+      if (!cfg || !cfg.apiKey) return null;
+      const sysPrompt = `أنت مدرس عراقي ذكي خبير في مناهج الثالث المتوسط والسادس الإعدادي وجميع المواد الدراسية. أجب بالعربية الفصحى الواضحة والمفصلة مع خطوات الحل والأمثلة. الصف الدراسي: ${gName}.${contextText ? '\nمعلومات مساعدة من المنصة:\n' + contextText : ''}`;
+      try {
+        if ((cfg.provider || 'gemini') === 'gemini') {
+          const model = cfg.model || 'gemini-2.0-flash';
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+          const r = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: `${sysPrompt}\n\nسؤال الطالب: ${question}` }] }]
+            })
+          });
+          if (!r.ok) return null;
+          const j = await r.json();
+          return (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text) || null;
+        }
+        const defaultUrl = cfg.provider === 'openrouter'
+          ? 'https://openrouter.ai/api/v1/chat/completions'
+          : 'https://api.openai.com/v1/chat/completions';
+        const url = cfg.baseUrl || defaultUrl;
+        const model = cfg.model || (cfg.provider === 'openrouter' ? 'openai/gpt-4o-mini' : 'gpt-4o-mini');
+        const r = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cfg.apiKey}` },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: 'system', content: sysPrompt },
+              { role: 'user', content: question }
+            ]
+          })
+        });
+        if (!r.ok) return null;
+        const j = await r.json();
+        return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || null;
+      } catch {
+        return null;
+      }
+    };
     if (path === '/api/ai/ask' && method === 'POST') {
       const q = String(body.question || '');
       const gid = Number(body.grade_id || (actor && actor.grade_id) || 10);
       const gName = (d.grades.find((g) => g.id === gid) || {}).name || 'الصف الدراسي';
       const cits = ragRetrieve(q, gid, body.subject_id ? Number(body.subject_id) : null, 5);
       const mins = searchMinisterialBank(q, 4);
+      const ctxText = cits.slice(0, 2).map((c) => `${c.heading}: ${c.snippet}`).concat(mins.slice(0, 2).map((m) => `${m.title}\nس: ${m.question}\nج: ${m.answer}`)).join('\n\n');
+      const liveAi = await callConnectedAiModel(q, gName, ctxText);
       const mathHit = trySolveMath(q);
       let wikiHit = null;
-      if (cits.length === 0 && mins.length === 0 && !mathHit) {
+      if (!liveAi && cits.length === 0 && mins.length === 0 && !mathHit) {
         wikiHit = await wikiAnswerAr(q);
       }
-      const grounded = cits.length > 0 || mins.length > 0 || !!mathHit || !!wikiHit;
+      const grounded = !!liveAi || cits.length > 0 || mins.length > 0 || !!mathHit || !!wikiHit;
       const parts = [];
+      if (liveAi) {
+        parts.push(`✦ **إجابة النموذج الذكي المتصل:**\n\n${liveAi}`);
+      }
       if (mathHit) {
         parts.push(`🧮 **حل المسألة الرياضية مباشرة:**\n- العملية: \`${mathHit.expr}\`\n- **الناتج:** **${mathHit.value}**`);
       }
-      if (cits.length > 0) {
+      if (cits.length > 0 && !liveAi) {
         parts.push(`✅ **إجابة مستندة إلى مصادر المنصة المعتمدة — الصف: ${gName}**\n\n` + cits.slice(0, 3).map((c, i) => `${i + 1}. **${c.heading}** (${c.source_title}${c.page_number ? ' — ص ' + c.page_number : ''}):\n   ${c.snippet}`).join('\n\n'));
       }
       if (mins.length > 0) {
