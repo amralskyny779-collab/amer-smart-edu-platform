@@ -265,8 +265,13 @@
               🏅 السادس الإعدادي (${MINISTERIAL_DATA.grade6.subjects.length} مواد)
             </button>
           </div>
-          <div class="text-muted" style="font-size:13px;font-weight:700;">
-            النتائج المعروضة: <span style="color:var(--gold-text);">${items.length}</span> سؤال وزاري
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="text-muted" style="font-size:13px;font-weight:700;">
+              النتائج المعروضة: <span style="color:var(--gold-text);">${items.length}</span> سؤال وزاري
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="MinisterialViews.resetAllData()" title="تصفير البحث والفلاتر وإخفاء الأجوبة">
+              ↺ تصفير البيانات
+            </button>
           </div>
         </div>
 
@@ -396,6 +401,16 @@
       state.subject = 'all';
       state.year = 'all';
       state.query = '';
+      rerender();
+    },
+    resetAllData() {
+      if (!confirm('هل أنت متأكد من تصفير جميع الفلاتر والبحث وإخفاء الأجوبة المفتوحة؟')) return;
+      state.grade = 'grade3';
+      state.subject = 'all';
+      state.year = 'all';
+      state.query = '';
+      state.revealed = {};
+      if (typeof showToast === 'function') showToast('تم تصفير البيانات بنجاح');
       rerender();
     }
   };
