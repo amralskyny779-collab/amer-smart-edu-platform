@@ -414,23 +414,65 @@ ${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).joi
       { mode: 'correct_answer', label: 'صحح إجابتي' }, { mode: 'explain_mistakes', label: 'وضح أخطائي' },
       { mode: 'create_review', label: 'أنشئ مراجعة' }, { mode: 'ministerial_points', label: 'استخرج أهم النقاط الوزارية' },
     ] };
+    const searchMinisterialBank = (rawQ, maxItems = 10) => {
+      const bank = window.MINISTERIAL_BANK;
+      if (!bank) return [];
+      const tokens = normAr(rawQ).split(/\s+/).filter((t) => t.length >= 2);
+      if (!tokens.length) return [];
+      const hits = [];
+      Object.values(bank).forEach((g) => {
+        (g.subjects || []).forEach((s) => {
+          (s.questions || []).forEach((item) => {
+            const hay = normAr(`${g.title} ${s.name} ${item.year} ${item.round} ${item.q} ${item.a}`);
+            let score = 0;
+            tokens.forEach((tk) => { if (hay.includes(tk)) score += 1; });
+            if (score > 0) {
+              hits.push({
+                score,
+                title: `${s.name} — ${g.title} (${item.year} ${item.round})`,
+                heading: `${s.name} — وزاري ${item.year} (${item.round})`,
+                subject_name: s.name,
+                grade_name: g.title,
+                year: item.year,
+                round: item.round,
+                question: item.q,
+                answer: item.a,
+                snippet: `س: ${item.q}\nج: ${item.a}`,
+                source_title: `بنك الأسئلة الوزارية (${g.title} — ${s.name})`
+              });
+            }
+          });
+        });
+      });
+      hits.sort((a, b) => b.score - a.score || b.year - a.year);
+      return hits.slice(0, maxItems);
+    };
     if (path === '/api/search/universal') {
       const q = params.get('q') || '';
       const gid = params.get('grade_id') ? Number(params.get('grade_id')) : null;
       const rags = ragRetrieve(q, gid, null, 8);
       const qn = normAr(q);
       const vids = d.video_transcripts.filter((t) => normAr(`${t.chapter_title} ${t.transcript_text}`).includes(qn.split(' ')[0] || qn)).slice(0, 8).map((t) => Object.assign({}, t, { timestamp_formatted: fmtSec(t.start_sec), lecture_title: (d.lectures.find((l) => l.id === t.lecture_id) || {}).title || '', snippet: t.transcript_text.slice(0, 200) }));
-      return { ok: true, query: q, expanded_query: qn, total_results: rags.length + vids.length, videos: vids, curriculum_passages: rags, exams_and_ministerial: [] };
+      const mins = searchMinisterialBank(q, 12);
+      return { ok: true, query: q, expanded_query: qn, total_results: rags.length + vids.length + mins.length, videos: vids, curriculum_passages: rags, exams_and_ministerial: mins };
     }
     if (path === '/api/ai/ask' && method === 'POST') {
       const q = String(body.question || '');
       const gid = Number(body.grade_id || (actor && actor.grade_id) || 10);
       const gName = (d.grades.find((g) => g.id === gid) || {}).name || 'الصف الدراسي';
       const cits = ragRetrieve(q, gid, body.subject_id ? Number(body.subject_id) : null, 5);
-      const grounded = cits.length > 0;
-      let ans = grounded
-        ? `✅ **إجابة مستندة إلى مصادر المنصة المعتمدة — الصف: ${gName}**\n\n` + cits.slice(0, 3).map((c, i) => `${i + 1}. **${c.heading}** (${c.source_title}${c.page_number ? ' — ص ' + c.page_number : ''}):\n   ${c.snippet}`).join('\n\n')
-        : `ℹ️ لم يُعثر على مقطع مطابق مباشرة في مكتبة **${gName}**، لذا نقدّم لك إرشاداً عاماً: راجع المصطلح الرئيسي في كتاب المادة أو اختر الصف الدراسي الصحيح.`;
+      const mins = searchMinisterialBank(q, 4);
+      const grounded = cits.length > 0 || mins.length > 0;
+      const parts = [];
+      if (cits.length > 0) {
+        parts.push(`✅ **إجابة مستندة إلى مصادر المنصة المعتمدة — الصف: ${gName}**\n\n` + cits.slice(0, 3).map((c, i) => `${i + 1}. **${c.heading}** (${c.source_title}${c.page_number ? ' — ص ' + c.page_number : ''}):\n   ${c.snippet}`).join('\n\n'));
+      }
+      if (mins.length > 0) {
+        parts.push(`📚 **من بنك الأسئلة الوزارية والأجوبة النموذجية (جميع المواد):**\n\n` + mins.slice(0, 3).map((m, i) => `${i + 1}. **${m.title}**\n   - **السؤال:** ${m.question}\n   - **الجواب النموذجي:** ${m.answer}`).join('\n\n'));
+      }
+      const ans = grounded
+        ? parts.join('\n\n')
+        : `ℹ️ لم يُعثر على مقطع مطابق مباشرة في مكتبة **${gName}**، لذا نقدّم لك إرشاداً عاماً: جرّب كتابة كلمة مفتاحية من المادة (مثل: قانون أوم، الاستفهام، التكامل، الميزان الصرفي، هيس، فاراداي، الكلية، الميثان).`;
       const convId = body.conversation_id || Date.now();
       let conv = d.ai_conversations.find((c) => c.id === convId);
       if (!conv) {
@@ -439,9 +481,9 @@ ${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).joi
       }
       const msgId = Date.now() + 1;
       d.ai_messages.push({ id: Date.now(), conversation_id: convId, user_id: actor ? actor.id : 0, role: 'user', content: q, citations: [] });
-      d.ai_messages.push({ id: msgId, conversation_id: convId, user_id: actor ? actor.id : 0, role: 'assistant', content: ans, citations: cits, is_grounded: grounded ? 1 : 0, is_favorite: 0 });
+      d.ai_messages.push({ id: msgId, conversation_id: convId, user_id: actor ? actor.id : 0, role: 'assistant', content: ans, citations: cits.concat(mins), is_grounded: grounded ? 1 : 0, is_favorite: 0 });
       saveDb();
-      return { ok: true, conversation_id: convId, message_id: msgId, grade_name: gName, answer: ans, citations: cits, is_grounded: grounded };
+      return { ok: true, conversation_id: convId, message_id: msgId, grade_name: gName, answer: ans, citations: cits.concat(mins), is_grounded: grounded };
     }
     if (path === '/api/ai/conversations') return { ok: true, conversations: d.ai_conversations.filter((c) => !actor || c.user_id === actor.id) };
     const mConv = path.match(/^\/api\/ai\/conversations\/(\d+)$/);

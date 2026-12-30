@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (function () {
-  const MINISTERIAL_DATA = {
+  const MINISTERIAL_DATA = window.MINISTERIAL_BANK = {
     grade3: {
       id: 'grade3',
       title: 'الثالث المتوسط',

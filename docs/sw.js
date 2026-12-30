@@ -1,4 +1,4 @@
-const CACHE_NAME = 'amer-smart-edu-shell-v8';
+const CACHE_NAME = 'amer-smart-edu-shell-v9';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,8 +8,8 @@ const APP_SHELL = [
   './assets/icon-512.png',
   './assets/platform-crest.png',
   './vendor/qrcode.js',
-  './css/design-system.css?v=8',
-  './css/components.css?v=8',
+  './css/design-system.css?v=9',
+  './css/components.css?v=9',
   './data/seed-pack.js',
   './js/standalone-backend.js',
   './js/api.js',
@@ -18,7 +18,7 @@ const APP_SHELL = [
   './js/views-public-auth.js',
   './js/views-primary-literacy.js',
   './js/views-student.js',
-  './js/views-ministerial.js?v=8',
+  './js/views-ministerial.js?v=9',
   './js/views-ai.js',
   './js/views-teacher.js',
   './js/views-parent-live.js',
