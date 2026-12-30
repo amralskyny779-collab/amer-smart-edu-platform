@@ -123,11 +123,11 @@ window.StudentViews = {
 
         <!-- 2x2 Category Grid -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <button style="border:none;border-radius:18px;padding:16px 14px;background:linear-gradient(145deg,#173f7a,#1e3a8a);color:#fff;display:flex;align-items:center;gap:10px;text-align:right;cursor:pointer;" onclick="navigateTo('lectures')">
+          <button style="border:none;border-radius:18px;padding:16px 14px;background:linear-gradient(145deg,#173f7a,#1e3a8a);color:#fff;display:flex;align-items:center;gap:10px;text-align:right;cursor:pointer;" onclick="navigateTo('study-hub')">
             <div style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">📖</div>
             <div>
               <div style="font-weight:900;font-size:14px;">ادرس وافهم</div>
-              <div style="font-size:11.5px;opacity:0.85;">${subjsRes.subjects.length || 8} مواد</div>
+              <div style="font-size:11.5px;opacity:0.85;">8 أدوات</div>
             </div>
           </button>
 
@@ -147,11 +147,11 @@ window.StudentViews = {
             </div>
           </button>
 
-          <button style="border:none;border-radius:18px;padding:16px 14px;background:linear-gradient(145deg,#173f7a,#1e3a8a);color:#fff;display:flex;align-items:center;gap:10px;text-align:right;cursor:pointer;position:relative;" onclick="navigateTo('grades')">
-            <div style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">📅</div>
+          <button style="border:none;border-radius:18px;padding:16px 14px;background:linear-gradient(145deg,#173f7a,#1e3a8a);color:#fff;display:flex;align-items:center;gap:10px;text-align:right;cursor:pointer;position:relative;" onclick="navigateTo('study-tools')">
+            <div style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🧰</div>
             <div>
-              <div style="font-weight:900;font-size:14px;">دفتري وتقدّمي</div>
-              <div style="font-size:11.5px;opacity:0.85;">المعدل ${m.average_grade || 0}%</div>
+              <div style="font-weight:900;font-size:14px;">أدوات السج</div>
+              <div style="font-size:11.5px;opacity:0.85;">10 أدوات</div>
             </div>
             <span style="position:absolute;bottom:8px;left:8px;background:#e11d48;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;">جديد</span>
           </button>
