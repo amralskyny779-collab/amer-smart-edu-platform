@@ -75,6 +75,8 @@ html {
   direction: rtl;
   font-size: 15px;
   scroll-behavior: smooth;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 body {
@@ -85,6 +87,7 @@ body {
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  max-width: 100%;
 }
 
 h1, h2, h3, h4 {

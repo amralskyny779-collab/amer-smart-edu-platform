@@ -2,10 +2,11 @@
    منصة الأستاذ عامر السكيني التعليمية الذكية — Components (Light Ivory, Gold, Emerald)
    ========================================================================== */
 
-.app-layout { display: flex; min-height: 100vh; }
+.app-layout { display: flex; min-height: 100vh; width: 100%; max-width: 100%; overflow-x: hidden; }
 
 .sidebar {
   width: var(--sidebar-w);
+  max-width: 85vw;
   background: var(--sidebar-bg);
   color: var(--sidebar-text);
   border-left: 1px solid var(--border);
@@ -16,7 +17,9 @@
   right: 0;
   bottom: 0;
   z-index: 60;
-  transition: transform 0.25s ease;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  transition: transform 0.25s ease, visibility 0.25s ease;
   overflow-y: auto;
 }
 
@@ -80,10 +83,13 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  width: 100%;
+  max-width: 100%;
 }
 
 .topbar {
-  height: var(--header-h);
+  min-height: var(--header-h);
+  height: auto;
   background: var(--header-bg);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
@@ -93,32 +99,36 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 20px;
-  gap: 12px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 8px;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
 }
 
 .topbar-search {
   flex: 1;
+  min-width: 0;
   max-width: 440px;
   display: flex;
   align-items: center;
   background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 0 12px;
-  gap: 8px;
+  padding: 0 10px;
+  gap: 6px;
 }
 
 .topbar-search input {
   width: 100%;
+  min-width: 0;
   background: transparent;
   border: none;
-  padding: 9px 4px;
+  padding: 8px 2px;
   font-size: 13.5px;
   outline: none;
 }
 
-.topbar-actions { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; }
+.topbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
 
 .icon-btn {
   width: 36px;
@@ -439,23 +449,83 @@ table.data-table { width: 100%; border-collapse: collapse; font-size: 12.2px; }
 .toast { background: #2c261e; color: #fffdf8; border: 1.5px solid var(--gold-500); padding: 11px 16px; border-radius: 12px; font-size: 13.4px; font-weight: 700; box-shadow: var(--shadow-md); }
 
 /* Mobile Bottom Nav */
-.mobile-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #fffdf9; border-top: 2px solid var(--gold-500); z-index: 50; justify-content: space-around; align-items: center; }
+.mobile-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  min-height: 64px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: #fffdf9;
+  border-top: 2px solid var(--gold-500);
+  z-index: 50;
+  justify-content: space-around;
+  align-items: center;
+}
 [data-theme="dark"] .mobile-nav { background: #1e1a16; }
-.mobile-nav button { color: var(--text-muted); font-size: 11px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.mobile-nav button { color: var(--text-muted); font-size: 11px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 8px; }
 .mobile-nav button.active { color: var(--gold-text); }
 .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(31, 28, 24, 0.45); z-index: 55; }
 
 @media (max-width: 980px) {
-  .hero-banner { flex-wrap: wrap; }
+  .hero-banner { flex-wrap: wrap; padding: 18px 16px; gap: 14px; }
+  .hero-banner > div { min-width: 0; max-width: 100%; }
   .auth-shell { grid-template-columns: 1fr; }
   .ai-workspace { grid-template-columns: 1fr; }
-  .sidebar { transform: translateX(100%); }
-  .sidebar.open { transform: translateX(0); }
+  .sidebar { transform: translateX(100%); visibility: hidden; pointer-events: none; }
+  .sidebar.open { transform: translateX(0); visibility: visible; pointer-events: auto; }
   .sidebar-overlay.open { display: block; }
-  .main-area { margin-right: 0; }
-  .menu-toggle { display: inline-flex; }
+  .main-area { margin-right: 0; width: 100%; }
+  .menu-toggle { display: inline-flex; flex-shrink: 0; }
   .mobile-nav { display: flex; }
-  .page-content { padding: 15px 13px 84px; }
+  .page-content { padding: 14px 12px calc(80px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    flex-wrap: wrap;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
+    gap: 8px;
+  }
+  .topbar-search {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  .topbar-actions {
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: calc(100% - 46px);
+  }
+  .topbar-actions .btn-sm {
+    padding: 5px 9px;
+    font-size: 11.5px;
+  }
+  .topbar-actions .btn-gold {
+    display: none;
+  }
+  .hero-banner {
+    flex-direction: column-reverse;
+    align-items: center;
+    text-align: center;
+  }
+  .hero-banner h1 { font-size: 20px !important; }
+  .hero-banner h2 { font-size: 18px !important; }
+  .hero-crest { width: 76px; height: 76px; border-radius: 18px; }
+  .hero-banner .flex,
+  .hero-banner .flex-wrap {
+    justify-content: center;
+  }
+  .btn {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+  }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .grid-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .card { padding: 15px 13px; }
 }
 
 @media print {
