@@ -6,100 +6,154 @@ window.StudentViews = {
     const m = sum.metrics || {};
     const lecsRes = await apiFetch(`/api/lectures${u.grade_id ? '?grade_id=' + u.grade_id : ''}`).catch(() => ({ lectures: [] }));
     const subjsRes = await apiFetch(`/api/curriculum/subjects${u.grade_id ? '?grade_id=' + u.grade_id : ''}`).catch(() => ({ subjects: [] }));
-    const schedRes = await apiFetch(`/api/schedules${u.grade_id ? '?grade_id=' + u.grade_id : ''}`).catch(() => ({ schedules: [] }));
+
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? 'صباح الإنجاز ☀️' : 'مساء الإنجاز 🌙';
+    const initial = (u.full_name || 'ط').trim().charAt(0);
+    const savedExam = localStorage.getItem('amer_exam_date') || '';
+    let examLabel = 'حدد الموعد';
+    if (savedExam) {
+      const diff = Math.ceil((new Date(savedExam) - new Date()) / 86400000);
+      examLabel = diff > 0 ? `باقي ${diff} يوم` : (diff === 0 ? 'اليوم!' : 'انتهى الموعد');
+    }
 
     container.innerHTML = `
-      <div class="hero-banner mb-3">
-        <div>
-          <span class="status-pill gold mb-2">${escapeHtml(u.stage_name || 'الإعدادية')} • ${escapeHtml(u.grade_name || 'الرابع العلمي')} — شعبة ${escapeHtml(u.section_name || 'أ')}</span>
-          <h1 style="font-size:25px;margin:6px 0;">مرحباً بك، ${escapeHtml(u.full_name)}</h1>
-          <p style="color:var(--text-secondary);font-size:14px;">رمز الطالب: <strong class="ltr" style="color:var(--gold-text);">${escapeHtml(u.student_code || '—')}</strong> • السنة الدراسية: ${escapeHtml(u.academic_year || '2026-2027')}</p>
-          <div class="flex flex-wrap gap-2 mt-3">
-            <button class="btn btn-emerald" onclick="navigateTo('literacy')">أ ب ت — تعليم الأحرف والقراءة والكتابة</button>
-            <button class="btn btn-gold" onclick="navigateTo('ai')">اسأل الأستاذ عامر الذكي</button>
-            <button class="btn btn-navy" onclick="navigateTo('lectures')">مشاهدة المحاضرات</button>
-            <button class="btn btn-navy" onclick="navigateTo('offline')">محاضراتي دون إنترنت</button>
-            <button class="btn btn-outline"  onclick="downloadGrades('xlsx')">تنزيل درجاتي (Excel)</button>
+      <div style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px;">
+        <!-- Header -->
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 2px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:46px;height:46px;border-radius:14px;background:#8d6e63;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;">${escapeHtml(initial)}</div>
+            <div>
+              <div style="font-size:18px;font-weight:900;color:var(--text-primary);line-height:1.2;">${escapeHtml(u.full_name)}</div>
+              <div style="font-size:12.5px;color:var(--text-muted);font-weight:700;">${greeting}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;font-weight:800;font-size:13px;color:var(--text-primary);background:var(--bg-card);padding:6px 11px;border-radius:999px;border:1px solid var(--border);">
+            <span>🔥</span><span>${m.completion_percent || 0}%</span>
           </div>
         </div>
-        <img src="./assets/platform-crest.png" class="hero-crest" alt="شعار المنصة" />
-      </div>
 
-      <div class="grid-kpi mb-3">
-        <div class="kpi-card">
-          <div class="kpi-label">نسبة الإنجاز العام</div>
-          <div class="kpi-value">${m.completion_percent || 0}%</div>
-          <div class="progress-track mt-2"><div class="progress-fill" style="width:${m.completion_percent || 0}%"></div></div>
+        <!-- Quick Pills -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button class="card" style="padding:12px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:13.5px;cursor:pointer;border-radius:16px;margin:0;" onclick="InstallShare.openInstallAppModal()">
+            <span style="color:#d97706;font-size:16px;">🏅</span><span>ثبّت التطبيق</span>
+          </button>
+          <button class="card" style="padding:12px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:13.5px;cursor:pointer;border-radius:16px;margin:0;" onclick="navigateTo('literacy')">
+            <span style="color:#1d4ed8;font-size:16px;">▶</span><span>شلون أستخدم المنصة؟</span>
+          </button>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">المحاضرات المكتملة</div>
-          <div class="kpi-value">${m.lectures_completed || 0} / ${m.lectures_total || 0}</div>
-          <div class="kpi-sub">متوفرة أونلاين وأوفلاين</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">المعدل العام للدرجات</div>
-          <div class="kpi-value">${m.average_grade || 0}%</div>
-          <div class="kpi-sub"><a href="javascript:void(0)" onclick="navigateTo('grades')">عرض وتنزيل كشف الدرجات</a></div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">نقاط التميز</div>
-          <div class="kpi-value">${m.points || 0}</div>
-          <div class="kpi-sub">${m.unread_notifications || 0} إشعار غير مقروء</div>
-        </div>
-      </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">المواد الدراسية والمدرسون</h3>
-            <span class="status-pill sky">${subjsRes.subjects.length} مواد</span>
+        <!-- Daily List -->
+        <div class="card" style="padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-radius:18px;margin:0;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:20px;color:#1e40af;">☑</span>
+            <div>
+              <div style="font-weight:900;font-size:15px;">قائمة اليوم</div>
+              <div style="font-size:12.5px;color:var(--text-muted);">شنو تريد تنجز اليوم؟</div>
+            </div>
           </div>
-          <div class="flex-col gap-2">
-            ${subjsRes.subjects.map((s) => `
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 13px;background:var(--bg-surface-2);border-radius:11px;border:1px solid var(--border);">
+          <button class="icon-btn" style="width:36px;height:36px;border-radius:50%;background:#1e40af;color:#fff;font-size:20px;border:none;" onclick="navigateTo('homework')" title="إضافة مهمة">+</button>
+        </div>
+
+        <!-- Exam Countdown -->
+        <div class="card" style="padding:13px 16px;display:flex;align-items:center;justify-content:space-between;border-radius:18px;margin:0;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:18px;color:#0284c7;">⏳</span>
+            <div style="font-weight:800;font-size:14.5px;">شوكت امتحانك؟</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label style="font-size:12.5px;font-weight:700;color:var(--text-muted);cursor:pointer;">
+              <span>${examLabel}</span>
+              <input type="date" value="${escapeHtml(savedExam)}" style="position:absolute;opacity:0;width:1px;height:1px;" onchange="localStorage.setItem('amer_exam_date', this.value);StudentViews.renderDashboard(document.getElementById('page-content'));" />
+            </label>
+            ${savedExam ? `<button class="btn btn-ghost btn-sm" style="padding:2px 6px;" onclick="localStorage.removeItem('amer_exam_date');StudentViews.renderDashboard(document.getElementById('page-content'));">×</button>` : ''}
+          </div>
+        </div>
+
+        <!-- Primary Study Banner -->
+        <button style="width:100%;border:none;border-radius:20px;padding:18px 18px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;display:flex;align-items:center;justify-content:space-between;cursor:pointer;text-align:right;box-shadow:0 8px 20px rgba(37,99,235,0.25);" onclick="navigateTo('lectures')">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;font-size:22px;">📖</div>
+            <div>
+              <div style="font-size:18px;font-weight:900;">شنو تريد تدرس؟</div>
+              <div style="font-size:12.5px;opacity:0.9;">اختار المادة والموضوع وابدأ</div>
+            </div>
+          </div>
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;font-size:18px;">⏰</div>
+        </button>
+
+        <!-- Smart Tutor & Learn/Play -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button class="card" style="padding:13px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:13.5px;cursor:pointer;border-radius:16px;margin:0;" onclick="navigateTo('ai')">
+            <span style="color:#1e40af;font-size:17px;">✦</span><span>مدرسك الذكي</span>
+          </button>
+          <button class="card" style="padding:13px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:13.5px;cursor:pointer;border-radius:16px;margin:0;" onclick="navigateTo('literacy')">
+            <span style="color:#1e40af;font-size:17px;">🎮</span><span>تعلّم والعب</span>
+          </button>
+        </div>
+
+        <!-- Active Learners Banner -->
+        <div style="border-radius:18px;padding:14px 16px;background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div style="display:flex;align-items:center;gap:6px;font-weight:900;font-size:16px;">
+              <span style="width:9px;height:9px;border-radius:50%;background:#4ade80;display:inline-block;"></span>
+              <span>${m.lectures_total || 0} محاضرة جاهزة</span>
+            </div>
+            <div style="font-size:12px;opacity:0.9;margin-top:2px;">أنجزت ${m.lectures_completed || 0} محاضرة • نقاطك ${m.points || 0} 🔥</div>
+          </div>
+          <div style="font-size:26px;">🎓</div>
+        </div>
+
+        <!-- 2x2 Category Grid -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button style="border:none;border-radius:18px;padding:16px 14px;background:linear-gradient(145deg,#173f7a,#1e3a8a);color:#fff;display:flex;align-items:center;gap:10px;text-align:right;cursor:pointer;" onclick="navigateTo('lectures')">
+            <div style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">📖</div>
+            <div>
+              <div style="font-weight:900;font-size:14px;">ادرس وافهم</div>
+              <div style="font-size:11.5px;opacity:0.85;">${subjsRes.subjects.length || 8} مواد</div>
+            </div>
+          </button>
+
+          <button style="border:none;border-radius:18px;padding:16px 14px;background:linear-gradient(145deg,#173f7a,#1e3a8a);color:#fff;display:flex;align-items:center;gap:10px;text-align:right;cursor:pointer;" onclick="navigateTo('ministerial')">
+            <div style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🏅</div>
+            <div>
+              <div style="font-weight:900;font-size:14px;">وزاريات واختبارات</div>
+              <div style="font-size:11.5px;opacity:0.85;">3م و 6ع</div>
+            </div>
+          </button>
+
+          <button style="border:none;border-radius:18px;padding:16px 14px;background:linear-gradient(145deg,#173f7a,#1e3a8a);color:#fff;display:flex;align-items:center;gap:10px;text-align:right;cursor:pointer;" onclick="navigateTo('ai')">
+            <div style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">✦</div>
+            <div>
+              <div style="font-weight:900;font-size:14px;">ساعدني بالحل</div>
+              <div style="font-size:11.5px;opacity:0.85;">المساعد الذكي</div>
+            </div>
+          </button>
+
+          <button style="border:none;border-radius:18px;padding:16px 14px;background:linear-gradient(145deg,#173f7a,#1e3a8a);color:#fff;display:flex;align-items:center;gap:10px;text-align:right;cursor:pointer;position:relative;" onclick="navigateTo('grades')">
+            <div style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">📅</div>
+            <div>
+              <div style="font-weight:900;font-size:14px;">دفتري وتقدّمي</div>
+              <div style="font-size:11.5px;opacity:0.85;">المعدل ${m.average_grade || 0}%</div>
+            </div>
+            <span style="position:absolute;bottom:8px;left:8px;background:#e11d48;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;">جديد</span>
+          </button>
+        </div>
+
+        <!-- Most Used -->
+        <div style="margin-top:4px;">
+          <div style="font-weight:900;font-size:15px;margin-bottom:8px;color:var(--text-primary);">الأكثر استعمالاً</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${lecsRes.lectures.slice(0, 3).map((l) => `
+              <div class="card" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border-radius:14px;margin:0;gap:10px;">
                 <div>
-                  <div style="font-weight:800;">${escapeHtml(s.name)}</div>
-                  <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(s.teacher_name || 'كادر المنصة')} • ${s.lectures_count || 0} محاضرة</div>
-                </div>
-                <button class="btn btn-outline btn-sm" onclick="navigateTo('lectures')">فتح المادة</button>
-              </div>
-            `).join('') || '<p class="text-muted">لا توجد مواد مسجلة.</p>'}
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">أحدث المحاضرات المنشورة</h3>
-            <button class="btn btn-ghost btn-sm" onclick="navigateTo('lectures')">عرض الكل</button>
-          </div>
-          <div class="flex-col gap-2">
-            ${lecsRes.lectures.slice(0, 5).map((l) => `
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 13px;background:var(--bg-surface-2);border-radius:11px;border:1px solid var(--border);gap:10px;">
-                <div>
-                  <div style="font-weight:800;font-size:13.8px;">${escapeHtml(l.title)}</div>
-                  <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(l.subject_name || '')} • ${l.views_count || 0} مشاهدة</div>
+                  <div style="font-weight:800;font-size:13.5px;">${escapeHtml(l.title)}</div>
+                  <div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(l.subject_name || '')} • ${l.views_count || 0} مشاهدة</div>
                 </div>
                 <button class="btn btn-gold btn-sm" onclick="openLecturePlayer(${l.id})">مشاهدة</button>
               </div>
-            `).join('')}
+            `).join('') || '<div class="card text-center text-muted" style="padding:16px;">لا توجد محاضرات بعد</div>'}
           </div>
-        </div>
-      </div>
-
-      <div class="card mt-3">
-        <div class="card-header">
-          <h3 class="card-title">مقتطف من الجدول الأسبوعي</h3>
-          <button class="btn btn-ghost btn-sm" onclick="navigateTo('schedule')">الجدول الكامل وطباعة PDF</button>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr><th>اليوم</th><th>الوقت</th><th>المادة</th><th>المدرس</th><th>القاعة / البث</th></tr></thead>
-            <tbody>
-              ${schedRes.schedules.slice(0, 4).map((sc) => `
-                <tr><td>${escapeHtml(sc.day_of_week)}</td><td class="ltr">${escapeHtml(sc.start_time)} - ${escapeHtml(sc.end_time)}</td><td>${escapeHtml(sc.subject_name)}</td><td>${escapeHtml(sc.teacher_name || '')}</td><td>${escapeHtml(sc.room_or_link)}</td></tr>
-              `).join('') || '<tr><td colspan="5" class="text-center text-muted">لا يوجد جدول بعد</td></tr>'}
-            </tbody>
-          </table>
         </div>
       </div>`;
   },
