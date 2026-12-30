@@ -33,6 +33,7 @@ function getNavItemsForRole(role) {
       { id: 'ai', icon: '✦', label: 'المساعد الذكي (اسأل عامر)' },
       { id: 'offline', icon: '⬇', label: 'محاضراتي دون إنترنت' },
       { id: 'exams', icon: '✎', label: 'الاختبارات والنتائج' },
+      { id: 'ministerial', icon: '📚', label: 'الأسئلة الوزارية (3م و 6ع)' },
       { id: 'homework', icon: '▤', label: 'الواجبات المنزلية' },
       { id: 'grades', icon: '▥', label: 'الدرجات والتنزيل' },
     ]},
@@ -87,6 +88,7 @@ window.navigateTo = async function (viewId) {
     else if (viewId === 'lectures') await StudentViews.renderLectures(container);
     else if (viewId === 'offline') await StudentViews.renderOfflineVault(container);
     else if (viewId === 'exams') await StudentViews.renderExams(container);
+    else if (viewId === 'ministerial') await MinisterialViews.renderMinisterialHub(container);
     else if (viewId === 'homework') await StudentViews.renderHomework(container);
     else if (viewId === 'grades') await StudentViews.renderGrades(container);
     else if (viewId === 'qr') await StudentViews.renderQrCard(container);
